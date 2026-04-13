@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CODEX BOT</title>
+  <style>
+    body {
+      background: #0a0a0a;
+      font-family: 'Courier New', monospace;
+      overflow: hidden;
+      color: #00ff00;
+      margin: 0;
+      padding: 0;
+    }
+    .crt::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                  linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      z-index: 2;
+      background-size: 100% 2px, 3px 100%;
+      pointer-events: none;
+    }
+    .crt::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(18, 16, 16, 0.1);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .scanline {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 100%;
+      background: linear-gradient(0deg, transparent, rgba(0, 255, 0, 0.1), transparent);
+      animation: scan 7.5s linear infinite;
+      pointer-events: none;
+      z-index: 4;
+    }
+    @keyframes scan {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+    .profile {
+      margin: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .user-card {
+      background: rgba(0, 255, 0, 0.1);
+      padding: 10px;
+      border: 1px solid #00ff00;
+      cursor: pointer;
+      transition: 0.2s;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+    .user-card:hover {
+      background: rgba(0, 255, 0, 0.3);
+    }
+    .pinned {
+      background: rgba(0, 255, 0, 0.3);
+      border: 2px solid #00ff00;
+    }
+    .message-count {
+      position: absolute;
+      right: 10px;
+      background: #00ff00;
+      color: #000;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid #0f0;
+    }
+    #chat-box {
+      position: fixed;
+      right: 0;
+      top: 0;
+      height: 80%;
+      width: 100%;
+      max-width: 320px;
+      background: #111;
+      border-left: 1px solid #0f0;
+      padding: 10px;
+      overflow-y: auto;
+      box-sizing: border-box;
+      display: none;
+    }
+    #chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #111;
+      border-bottom: 1px solid #0f0;
+      padding: 5px;
+    }
+    #back-button {
+      background: #000;
+      border: 1px solid #0f0;
+      color: #0f0;
+      padding: 5px;
+      cursor: pointer;
+    }
+    #chat-input {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      gap: 5px;
+      background: #000;
+      padding: 10px;
+      box-sizing: border-box;
+      align-items: center;
+      display: none;
+    }
+    input, button {
+      background: #000;
+      border: 1px solid #0f0;
+      color: #0f0;
+      padding: 5px;
+    }
+    #message {
+      flex-grow: 1;
+    }
+    button {
+      width: auto;
+    }
+    .media-button {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .message {
+      background: #000;
+      border: 1px solid #0f0;
+      padding: 5px;
+      margin: 5px 0;
+      word-break: break-word;
+      max-width: 80%;
+      position: relative;
+    }
+    .my-message {
+      background: #004400;
+      margin-left: auto;
+      text-align: right;
+    }
+    .old-message {
+      background: #222;
+      border: 1px solid #666;
+      opacity: 0.7;
+    }
+    .media {
+      max-width: 100%;
+      height: auto;
+    }
+    .popup {
+      position: fixed;
+      background: #111;
+      border: 1px solid #0f0;
+      padding: 10px;
+      z-index: 10;
+      display: none;
+      color: #0f0;
+      max-width: 300px;
+      word-wrap: break-word;
+    }
+    .popup button {
+      display: block;
+      margin: 5px 0;
+    }
+    .voice-player, .audio-player {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+      background: #000;
+      border: 1px solid #0f0;
+      padding: 5px;
+      border-radius: 5px;
+    }
+    .voice-player button, .audio-player button {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      padding: 0;
+      background: #000;
+      border: 1px solid #0f0;
+      color: #0f0;
+      cursor: pointer;
+    }
+    .waveform {
+      flex-grow: 1;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      gap: 1px;
+    }
+    .waveform span {
+      display: inline-block;
+      width: 2px;
+      background: #0f0;
+      opacity: 0.5;
+      transition: height 0.2s;
+    }
+    .waveform.playing span {
+      animation: wave 0.5s infinite alternate;
+    }
+    @keyframes wave {
+      0% { height: 5px; }
+      100% { height: 15px; }
+    }
+    .duration {
+      font-size: 12px;
+      color: #0f0;
+    }
+    .profile-details {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .profile-details img {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 2px solid #0f0;
+    }
+    .contact-info {
+      background: #000;
+      border: 1px solid #0f0;
+      padding: 5px;
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body class="crt">
+  <div class="scanline"></div>
+  <div class="profile" id="profile-list"></div>
+  <div id="chat-box">
+    <div id="chat-header">
+      <h3 id="chat-title"></h3>
+      <button id="back-button" onclick="closeChat()">Back</button>
+    </div>
+  </div>
+  <div id="chat-input">
+    <input type="file" id="file-input" accept="image/*,video/*,audio/*,*/*" style="display: none;" />
+    <input type="file" id="voice-input" accept="audio/*" style="display: none;" />
+    <button class="media-button" onclick="document.getElementById('file-input').click()">📎</button>
+    <button class="media-button" onclick="startVoiceRecording()" id="voice-record-btn">🎙️</button>
+    <input type="text" id="message" placeholder="Type message..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <script>
+    const BOT_TOKEN = '8658113035:AAENzeeg4TcsqEefafbtqf6m8rqUnsaYGZU';
+    let selectedChatId = null;
+    let allMessages = {};
+    let userProfiles = {};
+    let lastUpdateId = 0;
+    let botId = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let voicePlayers = {};
+    let audioPlayers = {};
+    let pinnedUsers = JSON.parse(localStorage.getItem('pinned_users') || '[]');
+    let isRecording = false;
+
+    // Database functions using localStorage
+    function initDatabase() {
+      if (!localStorage.getItem('dx')) {
+        localStorage.setItem('dx', JSON.stringify({}));
+      }
+      if (!localStorage.getItem('profiles')) {
+        localStorage.setItem('profiles', JSON.stringify({}));
+      }
+    }
+
+    function saveMessage(userId, message, isOld = false, isMine = false, messageId = null) {
+      const dx = JSON.parse(localStorage.getItem('dx')) || {};
+      if (!dx[userId]) {
+        dx[userId] = { old: [], live: [] };
+      }
+      const folder = isOld ? 'old' : 'live';
+      if (!dx[userId][folder].some(m => 
+        (m.messageId && m.messageId === messageId) || 
+        (m.type === message.type && m.content === message.content && m.file_id === message.file_id)
+      )) {
+        dx[userId][folder].push({ ...message, timestamp: Date.now(), isMine, messageId });
+        localStorage.setItem('dx', JSON.stringify(dx));
+      }
+    }
+
+    function loadMessages(userId) {
+      const dx = JSON.parse(localStorage.getItem('dx')) || {};
+      return dx[userId] || { old: [], live: [] };
+    }
+
+    function moveLiveToOld(userId) {
+      const dx = JSON.parse(localStorage.getItem('dx')) || {};
+      if (dx[userId] && dx[userId].live.length > 0) {
+        dx[userId].old = [...dx[userId].old, ...dx[userId].live];
+        dx[userId].live = [];
+        localStorage.setItem('dx', JSON.stringify(dx));
+      }
+    }
+
+    function deleteMessageLocally(userId, timestamp) {
+      const dx = JSON.parse(localStorage.getItem('dx')) || {};
+      if (dx[userId]) {
+        dx[userId].old = dx[userId].old.filter(m => m.timestamp !== timestamp);
+        dx[userId].live = dx[userId].live.filter(m => m.timestamp !== timestamp);
+        localStorage.setItem('dx', JSON.stringify(dx));
+      }
+    }
+
+    function saveProfile(user) {
+      const profiles = JSON.parse(localStorage.getItem('profiles')) || {};
+      profiles[user.id] = user;
+      localStorage.setItem('profiles', JSON.stringify(profiles));
+    }
+
+    function loadProfiles() {
+      return JSON.parse(localStorage.getItem('profiles')) || {};
+    }
+
+    async function getUserProfilePhotos(userId) {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUserProfilePhotos?user_id=${userId}`);
+        const data = await res.json();
+        if (data.result.total_count > 0) {
+          const fileId = data.result.photos[0][0].file_id;
+          const fileRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${fileId}`);
+          const fileData = await fileRes.json();
+          return `https://api.telegram.org/file/bot${BOT_TOKEN}/${fileData.result.file_path}`;
+        }
+        return null;
+      } catch (err) {
+        console.error('Error fetching profile photos:', err);
+        return null;
+      }
+    }
+
+    async function getFileUrl(file_id) {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${file_id}`);
+        const data = await res.json();
+        return `https://api.telegram.org/file/bot${BOT_TOKEN}/${data.result.file_path}`;
+      } catch (err) {
+        console.error('Error fetching file URL:', err);
+        return '';
+      }
+    }
+
+    async function getBotInfo() {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getMe`);
+        const data = await res.json();
+        botId = data.result.id;
+      } catch (err) {
+        console.error('Error fetching bot info:', err);
+      }
+    }
+
+    async function blockUser(userId) {
+      const blocked = JSON.parse(localStorage.getItem('blocked_users') || '[]');
+      if (!blocked.includes(userId)) {
+        blocked.push(userId);
+        localStorage.setItem('blocked_users', JSON.stringify(blocked));
+        const profileList = document.getElementById('profile-list');
+        profileList.innerHTML = '';
+        for (const id in userProfiles) {
+          if (!blocked.includes(parseInt(id))) {
+            await addUserToProfileList(id);
+          }
+        }
+        if (selectedChatId === userId) {
+          closeChat();
+        }
+      }
+    }
+
+    async function deleteAccount(userId) {
+      const dx = JSON.parse(localStorage.getItem('dx')) || {};
+      delete dx[userId];
+      localStorage.setItem('dx', JSON.stringify(dx));
+      const profiles = JSON.parse(localStorage.getItem('profiles')) || {};
+      delete profiles[userId];
+      localStorage.setItem('profiles', JSON.stringify(profiles));
+      delete userProfiles[userId];
+      const blocked = JSON.parse(localStorage.getItem('blocked_users') || '[]');
+      if (blocked.includes(userId)) {
+        blocked.splice(blocked.indexOf(userId), 1);
+        localStorage.setItem('blocked_users', JSON.stringify(blocked));
+      }
+      pinnedUsers = pinnedUsers.filter(id => id !== userId);
+      localStorage.setItem('pinned_users', JSON.stringify(pinnedUsers));
+      const profileList = document.getElementById('profile-list');
+      profileList.innerHTML = '';
+      for (const id in userProfiles) {
+        await addUserToProfileList(id);
+      }
+      if (selectedChatId === userId) {
+        closeChat();
+      }
+    }
+
+    async function pinUser(userId) {
+      if (!pinnedUsers.includes(userId)) {
+        pinnedUsers.push(userId);
+        localStorage.setItem('pinned_users', JSON.stringify(pinnedUsers));
+        const profileList = document.getElementById('profile-list');
+        profileList.innerHTML = '';
+        for (const id in userProfiles) {
+          await addUserToProfileList(id);
+        }
+      }
+    }
+
+    async function unpinUser(userId) {
+      pinnedUsers = pinnedUsers.filter(id => id !== userId);
+      localStorage.setItem('pinned_users', JSON.stringify(pinnedUsers));
+      const profileList = document.getElementById('profile-list');
+      profileList.innerHTML = '';
+      for (const id in userProfiles) {
+        await addUserToProfileList(id);
+      }
+    }
+
+    async function addUserToProfileList(id) {
+      const user = userProfiles[id];
+      const blocked = JSON.parse(localStorage.getItem('blocked_users') || '[]');
+      if (blocked.includes(parseInt(id))) return;
+      const avatarUrl = await getUserProfilePhotos(user.id);
+      const messages = loadMessages(user.id);
+      const messageCount = messages.old.length + messages.live.length;
+      const el = document.createElement('div');
+      el.className = `user-card ${pinnedUsers.includes(user.id) ? 'pinned' : ''}`;
+      el.innerHTML = `
+        ${avatarUrl ? `<img src="${avatarUrl}" class="avatar">` : ''}
+        <div><strong>${user.first_name || user.username || 'Unknown'}</strong> ${user.last_name || ''}<br>ID: ${user.id}</div>
+        ${messageCount > 0 ? `<span class="message-count">${messageCount}</span>` : ''}
+      `;
+      el.onclick = () => openChat(user.id);
+      el.oncontextmenu = (e) => {
+        e.preventDefault();
+        showProfilePopup(e, user.id);
+      };
+      document.getElementById('profile-list').appendChild(el);
+    }
+
+    async function getUpdates() {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdateId + 1}`);
+        const data = await res.json();
+        const blocked = JSON.parse(localStorage.getItem('blocked_users') || '[]');
+
+        let newMessages = 0;
+        for (const update of data.result) {
+          lastUpdateId = update.update_id;
+          const msg = update.message || update.edited_message;
+          if (!msg || !msg.from || blocked.includes(msg.from.id)) continue;
+          const user = msg.from;
+          userProfiles[user.id] = user;
+          saveProfile(user);
+
+          if (!allMessages[user.id]) allMessages[user.id] = [];
+
+          let messageObj;
+          if (msg.text) {
+            messageObj = { type: 'text', content: msg.text };
+          } else if (msg.photo) {
+            const fileId = msg.photo[msg.photo.length - 1].file_id;
+            messageObj = { type: 'photo', file_id: fileId };
+          } else if (msg.video) {
+            const fileId = msg.video.file_id;
+            messageObj = { type: 'video', file_id: fileId };
+          } else if (msg.voice) {
+            const fileId = msg.voice.file_id;
+            messageObj = { type: 'voice', file_id: fileId, duration: msg.voice.duration || 0 };
+          } else if (msg.audio) {
+            const fileId = msg.audio.file_id;
+            messageObj = { type: 'audio', file_id: fileId, title: msg.audio.title || 'Audio' };
+          } else if (msg.document) {
+            const fileId = msg.document.file_id;
+            messageObj = { type: 'file', file_id: fileId, file_name: msg.document.file_name };
+          } else if (msg.sticker) {
+            const fileId = msg.sticker.file_id;
+            messageObj = { type: 'sticker', file_id: fileId };
+          } else if (msg.animation) {
+            const fileId = msg.animation.file_id;
+            messageObj = { type: 'animation', file_id: fileId, file_name: msg.animation.file_name };
+          } else if (msg.video_note) {
+            const fileId = msg.video_note.file_id;
+            messageObj = { type: 'video_note', file_id: fileId, duration: msg.video_note.duration || 0 };
+          } else if (msg.contact) {
+            messageObj = { type: 'contact', content: JSON.stringify(msg.contact) };
+          } else if (msg.location) {
+            messageObj = { type: 'location', content: JSON.stringify(msg.location) };
+          } else {
+            messageObj = { type: 'unknown', content: '[Unsupported content]' };
+          }
+
+          messageObj.message_id = msg.message_id;
+          messageObj.date = msg.date * 1000;
+
+          if (!allMessages[user.id].some(m => 
+            m.message_id === messageObj.message_id || 
+            (m.type === messageObj.type && m.file_id === messageObj.file_id && m.content === messageObj.content)
+          )) {
+            allMessages[user.id].push(messageObj);
+            saveMessage(user.id, messageObj, false, msg.from.id === botId, msg.message_id);
+            newMessages++;
+          }
+        }
+
+        if (newMessages > 0) {
+          const profileList = document.getElementById('profile-list');
+          profileList.innerHTML = '';
+          const sortedUsers = Object.keys(userProfiles)
+            .filter(id => !blocked.includes(parseInt(id)))
+            .sort((a, b) => {
+              const aMessages = loadMessages(a);
+              const bMessages = loadMessages(b);
+              const aLatest = Math.max(...[...aMessages.old, ...aMessages.live].map(m => m.date), 0);
+              const bLatest = Math.max(...[...bMessages.old, ...bMessages.live].map(m => m.date), 0);
+              return pinnedUsers.includes(b) - pinnedUsers.includes(a) || bLatest - aLatest;
+            });
+          for (const id of sortedUsers) {
+            await addUserToProfileList(id);
+          }
+          if (selectedChatId) {
+            await openChat(selectedChatId);
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching updates:', err);
+      }
+    }
+
+    async function openChat(userId) {
+      selectedChatId = userId;
+      document.getElementById('chat-box').style.display = 'block';
+      document.getElementById('chat-input').style.display = 'flex';
+      document.getElementById('profile-list').style.display = 'none';
+
+      const box = document.getElementById('chat-box');
+      const title = document.getElementById('chat-title');
+      const user = userProfiles[userId];
+      const avatarUrl = await getUserProfilePhotos(userId);
+      title.innerHTML = `${avatarUrl ? `<img src='${avatarUrl}' class='avatar'>` : ''} <strong>${user.first_name || user.username || 'User'}</strong> ${user.last_name || ''} (ID: ${user.id})`;
+
+      box.innerHTML = `<div id="chat-header"><h3 id="chat-title">${title.innerHTML}</h3><button id="back-button" onclick="closeChat()">Back</button></div>`;
+
+      const storedMessages = loadMessages(userId);
+      const allMessagesToShow = [...storedMessages.old, ...storedMessages.live].sort((a, b) => a.date - b.date);
+
+      for (const m of allMessagesToShow) {
+        const msgEl = document.createElement('div');
+        msgEl.className = storedMessages.old.includes(m) ? 'old-message' : 'message';
+        if (m.isMine) msgEl.classList.add('my-message');
+        msgEl.dataset.timestamp = m.timestamp;
+
+        if (m.type === 'text') {
+          msgEl.textContent = m.content;
+        } else if (m.type === 'photo') {
+          const url = await getFileUrl(m.file_id);
+          msgEl.innerHTML = `<img class="media" src="${url}" />`;
+        } else if (m.type === 'video') {
+          const url = await getFileUrl(m.file_id);
+          msgEl.innerHTML = `<video controls class="media"><source src="${url}" type="video/mp4"></video>`;
+        } else if (m.type === 'voice') {
+          const url = await getFileUrl(m.file_id);
+          const playerId = `voice-${m.timestamp}`;
+          const duration = m.duration || 0;
+          const waveformBars = Array(30).fill().map((_, i) => `<span style="height: ${5 + Math.random() * 10}px;"></span>`).join('');
+          msgEl.innerHTML = `
+            <div class="voice-player" id="${playerId}">
+              <button onclick="toggleVoice('${url}', '${playerId}')">▶</button>
+              <div class="waveform">${waveformBars}</div>
+              <span class="duration">${formatDuration(duration)}</span>
+            </div>`;
+          voicePlayers[playerId] = new Audio(url);
+          voicePlayers[playerId].onended = () => {
+            const waveform = document.querySelector(`#${playerId} .waveform`);
+            waveform.classList.remove('playing');
+            document.querySelector(`#${playerId} button`).textContent = '▶';
+          };
+        } else if (m.type === 'audio') {
+          const url = await getFileUrl(m.file_id);
+          const playerId = `audio-${m.timestamp}`;
+          msgEl.innerHTML = `
+            <div class="audio-player" id="${playerId}">
+              <button onclick="toggleAudio('${url}', '${playerId}')">▶</button>
+              <div class="waveform">${Array(30).fill().map((_, i) => `<span style="height: ${5 + Math.random() * 10}px;"></span>`).join('')}</div>
+              <span class="duration">${m.title || 'Audio'}</span>
+            </div>`;
+          audioPlayers[playerId] = new Audio(url);
+          audioPlayers[playerId].onended = () => {
+            const waveform = document.querySelector(`#${playerId} .waveform`);
+            waveform.classList.remove('playing');
+            document.querySelector(`#${playerId} button`).textContent = '▶';
+          };
+        } else if (m.type === 'file') {
+          const url = await getFileUrl(m.file_id);
+          msgEl.innerHTML = `<a href="${url}" download="${m.file_name}">${m.file_name}</a>`;
+        } else if (m.type === 'sticker') {
+          const url = await getFileUrl(m.file_id);
+          msgEl.innerHTML = `<img class="media" src="${url}" />`;
+        } else if (m.type === 'animation') {
+          const url = await getFileUrl(m.file_id);
+          msgEl.innerHTML = `<video controls class="media"><source src="${url}" type="video/mp4"></video>`;
+        } else if (m.type === 'video_note') {
+          const url = await getFileUrl(m.file_id);
+          msgEl.innerHTML = `<video controls class="media"><source src="${url}" type="video/mp4"></video>`;
+        } else if (m.type === 'contact') {
+          const contact = JSON.parse(m.content);
+          msgEl.innerHTML = `<div class="contact-info">Contact: ${contact.first_name} ${contact.last_name || ''}<br>Phone: ${contact.phone_number}</div>`;
+        } else if (m.type === 'location') {
+          const location = JSON.parse(m.content);
+          msgEl.textContent = `Location: Lat ${location.latitude}, Lon ${location.longitude}`;
+        } else {
+          msgEl.textContent = m.content;
+        }
+
+        msgEl.oncontextmenu = (e) => {
+          e.preventDefault();
+          showMessagePopup(e, userId, m);
+        };
+        box.appendChild(msgEl);
+      }
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function closeChat() {
+      selectedChatId = null;
+      document.getElementById('chat-box').style.display = 'none';
+      document.getElementById('chat-input').style.display = 'none';
+      document.getElementById('profile-list').style.display = 'flex';
+      document.getElementById('chat-box').innerHTML = `<div id="chat-header"><h3 id="chat-title"></h3><button id="back-button" onclick="closeChat()">Back</button></div>`;
+    }
+
+    async function sendMessage() {
+      const message = document.getElementById('message').value;
+      if (!message || !selectedChatId) return;
+
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: selectedChatId,
+            text: message
+          })
+        });
+        const data = await res.json();
+
+        if (data.ok) {
+          const messageObj = { type: 'text', content: message, message_id: data.result.message_id, date: Date.now() };
+          saveMessage(selectedChatId, messageObj, false, true, data.result.message_id);
+          document.getElementById('message').value = '';
+          await getUpdates();
+          await openChat(selectedChatId);
+        }
+      } catch (err) {
+        console.error('Error sending message:', err);
+      }
+    }
+
+    async function sendMedia(file, type) {
+      if (!selectedChatId || !file) {
+        console.error('No chat selected or invalid file');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('chat_id', selectedChatId);
+      formData.append(type, file);
+
+      const endpoint = type === 'photo' ? 'sendPhoto' :
+                       type === 'video' ? 'sendVideo' :
+                       type === 'audio' ? 'sendAudio' :
+                       type === 'voice' ? 'sendVoice' : 
+                       type === 'animation' ? 'sendAnimation' : 'sendDocument';
+
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${endpoint}`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.ok) {
+          // Store the sent message locally
+          let messageObj;
+          if (type === 'photo') {
+            messageObj = { type: 'photo', file_id: data.result.photo[data.result.photo.length - 1].file_id, date: Date.now() };
+          } else if (type === 'video') {
+            messageObj = { type: 'video', file_id: data.result.video.file_id, date: Date.now() };
+          } else if (type === 'audio') {
+            messageObj = { type: 'audio', file_id: data.result.audio.file_id, title: file.name, date: Date.now() };
+          } else if (type === 'voice') {
+            messageObj = { type: 'voice', file_id: data.result.voice.file_id, duration: data.result.voice.duration || 0, date: Date.now() };
+          } else if (type === 'animation') {
+            messageObj = { type: 'animation', file_id: data.result.animation.file_id, file_name: file.name, date: Date.now() };
+          } else {
+            messageObj = { type: 'file', file_id: data.result.document.file_id, file_name: file.name, date: Date.now() };
+          }
+          saveMessage(selectedChatId, messageObj, false, true, data.result.message_id);
+
+          // Refresh chat to display the new message
+          await getUpdates();
+          await openChat(selectedChatId);
+        } else {
+          console.error('Error sending media:', data);
+          alert('Failed to send media. Please try again.');
+        }
+      } catch (err) {
+        console.error('Error sending media:', err);
+        alert('Error sending media. Check your connection or file type.');
+      }
+    }
+
+    async function startVoiceRecording() {
+      if (!navigator.mediaDevices) {
+        alert('Media recording not supported');
+        return;
+      }
+
+      const recordBtn = document.getElementById('voice-record-btn');
+      if (isRecording) {
+        mediaRecorder.stop();
+        recordBtn.textContent = '🎙️';
+        isRecording = false;
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        recordedChunks = [];
+        mediaRecorder.ondataavailable = e => recordedChunks.push(e.data);
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(recordedChunks, { type: 'audio/ogg' });
+          const file = new File([blob], 'voice_message.ogg', { type: 'audio/ogg' });
+          await sendMedia(file, 'voice');
+          stream.getTracks().forEach(track => track.stop());
+        };
+        mediaRecorder.start();
+        recordBtn.textContent = '⏹';
+        isRecording = true;
+      } catch (err) {
+        alert('Error accessing microphone: ' + err);
+      }
+    }
+
+    function toggleVoice(url, playerId) {
+      const audio = voicePlayers[playerId];
+      const waveform = document.querySelector(`#${playerId} .waveform`);
+      const button = document.querySelector(`#${playerId} button`);
+      if (audio.paused) {
+        audio.play();
+        waveform.classList.add('playing');
+        button.textContent = '⏸';
+      } else {
+        audio.pause();
+        waveform.classList.remove('playing');
+        button.textContent = '▶';
+      }
+    }
+
+    function toggleAudio(url, playerId) {
+      const audio = audioPlayers[playerId];
+      const waveform = document.querySelector(`#${playerId} .waveform`);
+      const button = document.querySelector(`#${playerId} button`);
+      if (audio.paused) {
+        audio.play();
+        waveform.classList.add('playing');
+        button.textContent = '⏸';
+      } else {
+        audio.pause();
+        waveform.classList.remove('playing');
+        button.textContent = '▶';
+      }
+    }
+
+    function formatDuration(seconds) {
+      const min = Math.floor(seconds / 60);
+      const sec = seconds % 60;
+      return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+    }
+
+    async function editMessage(userId, messageId, timestamp) {
+      const dx = JSON.parse(localStorage.getItem('dx')) || {};
+      const message = [...dx[userId]?.old || [], ...dx[userId]?.live || []].find(m => m.timestamp === timestamp);
+      if (!message || !message.isMine || message.type !== 'text') return;
+
+      const newContent = prompt('Edit message:', message.content);
+      if (!newContent) return;
+
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageText`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: userId,
+            message_id: messageId,
+            text: newContent
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          message.content = newContent;
+          localStorage.setItem('dx', JSON.stringify(dx));
+          await openChat(userId);
+        }
+      } catch (err) {
+        console.error('Error editing message:', err);
+      }
+    }
+
+    async function deleteMessageRealTime(userId, messageId, timestamp) {
+      if (messageId) {
+        try {
+          await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: userId,
+              message_id: messageId
+            })
+          });
+        } catch (err) {
+          console.error('Error deleting message:', err);
+        }
+      }
+      deleteMessageLocally(userId, timestamp);
+      await openChat(userId);
+    }
+
+    function showMessagePopup(e, userId, message) {
+      let popup = document.getElementById('message-popup');
+      if (popup) popup.remove();
+
+      popup = document.createElement('div');
+      popup.id = 'message-popup';
+      popup.className = 'popup';
+      popup.style.left = `${e.pageX}px`;
+      popup.style.top = `${e.pageY}px`;
+
+      let downloadButton = '';
+      if (['photo', 'video', 'voice', 'audio', 'file', 'sticker', 'animation', 'video_note'].includes(message.type)) {
+        const url = getFileUrl(message.file_id);
+        url.then(downloadUrl => {
+          const fileName = message.file_name || `${message.type}_${message.timestamp}.${message.type === 'photo' ? 'jpg' : message.type === 'video' ? 'mp4' : message.type === 'animation' ? 'mp4' : message.type === 'video_note' ? 'mp4' : 'ogg'}`;
+          downloadButton = `<button onclick="downloadFile('${downloadUrl}', '${fileName}')">Download</button>`;
+          popup.innerHTML = `
+            <button onclick="copyMessage('${message.content || ''}')">Copy</button>
+            ${message.isMine && message.type === 'text' ? `<button onclick="editMessage('${userId}', '${message.messageId}', ${message.timestamp}); document.getElementById('message-popup').remove()">Edit</button>` : ''}
+            <button onclick="deleteMessageRealTime('${userId}', '${message.messageId || ''}', ${message.timestamp}); document.getElementById('message-popup').remove()">Delete</button>
+            ${downloadButton}
+          `;
+        });
+      } else {
+        popup.innerHTML = `
+          <button onclick="copyMessage('${message.content || ''}')">Copy</button>
+          ${message.isMine && message.type === 'text' ? `<button onclick="editMessage('${userId}', '${message.messageId}', ${message.timestamp}); document.getElementById('message-popup').remove()">Edit</button>` : ''}
+          <button onclick="deleteMessageRealTime('${userId}', '${message.messageId || ''}', ${message.timestamp}); document.getElementById('message-popup').remove()">Delete</button>
+        `;
+      }
+
+      document.body.appendChild(popup);
+      popup.style.display = 'block';
+
+      document.addEventListener('click', () => popup.remove(), { once: true });
+    }
+
+    function showProfilePopup(e, userId) {
+      let popup = document.getElementById('profile-popup');
+      if (popup) popup.remove();
+
+      popup = document.createElement('div');
+      popup.id = 'profile-popup';
+      popup.className = 'popup';
+      popup.style.left = `${e.pageX}px`;
+      popup.style.top = `${e.pageY}px`;
+      const isPinned = pinnedUsers.includes(userId);
+      popup.innerHTML = `
+        <button onclick="showProfileDetails('${userId}')">View Profile Details</button>
+        <button onclick="blockUser('${userId}'); document.getElementById('profile-popup').remove()">Block Account</button>
+        <button onclick="deleteAccount('${userId}'); document.getElementById('profile-popup').remove()">Delete Account</button>
+        <button onclick="downloadProfilePhoto('${userId}')">Download Profile Photo</button>
+        <button onclick="${isPinned ? `unpinUser('${userId}')` : `pinUser('${userId}')`}; document.getElementById('profile-popup').remove()">${isPinned ? 'Unpin' : 'Pin'} User</button>
+      `;
+      document.body.appendChild(popup);
+      popup.style.display = 'block';
+
+      document.addEventListener('click', () => popup.remove(), { once: true });
+    }
+
+    async function showProfileDetails(userId) {
+      const user = userProfiles[userId];
+      const avatarUrl = await getUserProfilePhotos(userId);
+
+      let popup = document.getElementById('profile-details-popup');
+      if (popup) popup.remove();
+
+      popup = document.createElement('div');
+      popup.id = 'profile-details-popup';
+      popup.className = 'popup';
+      popup.style.left = '50%';
+      popup.style.top = '50%';
+      popup.style.transform = 'translate(-50%, -50%)';
+      popup.innerHTML = `
+        <div class="profile-details">
+          ${avatarUrl ? `<img src="${avatarUrl}" alt="Profile Photo">` : '<p>No Profile Photo</p>'}
+          <p><strong>Name:</strong> ${user.first_name || ''} ${user.last_name || ''}</p>
+          <p><﻿strong>Username:</strong> ${user.username || 'N/A'}</p>
+          <p><strong>ID:</strong> ${user.id}</p>
+          <button onclick="document.getElementById('profile-details-popup').remove()">Close</button>
+        </div>
+      `;
+      document.body.appendChild(popup);
+      popup.style.display = 'block';
+    }
+
+    async function downloadProfilePhoto(userId) {
+      const avatarUrl = await getUserProfilePhotos(userId);
+      if (avatarUrl) {
+        downloadFile(avatarUrl, `profile_${userId}.jpg`);
+      } else {
+        alert('No profile photo available to download');
+      }
+    }
+
+    function downloadFile(url, fileName) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function copyMessage(content) {
+      navigator.clipboard.writeText(content);
+      alert('Message copied');
+    }
+
+    // Event listeners
+    document.getElementById('file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !selectedChatId) {
+        console.error('No file selected or no chat open');
+        return;
+      }
+
+      let type;
+      if (file.type.startsWith('image/')) {
+        type = 'photo';
+      } else if (file.type.startsWith('video/')) {
+        type = 'video';
+      } else if (file.type.startsWith('audio/')) {
+        type = 'audio';
+      } else if (file.type === 'video/mp4' && file.name.endsWith('.gif')) {
+        type = 'animation';
+      } else {
+        type = 'document';
+      }
+
+      await sendMedia(file, type);
+      // Clear the file input to allow re-uploading the same file
+      e.target.value = '';
+    });
+
+    // Initialize and load old data
+    initDatabase();
+    getBotInfo();
+    setInterval(getUpdates, 2000);
+
+    // Load old data and profiles on page open
+    window.onload = async () => {
+      userProfiles = loadProfiles();
+      const blocked = JSON.parse(localStorage.getItem('blocked_users') || '[]');
+      const profileList = document.getElementById('profile-list');
+      profileList.innerHTML = '';
+      const sortedUsers = Object.keys(userProfiles)
+        .filter(id => !blocked.includes(parseInt(id)))
+        .sort((a, b) => {
+          const aMessages = loadMessages(a);
+          const bMessages = loadMessages(b);
+          const aLatest = Math.max(...[...aMessages.old, ...aMessages.live].map(m => m.date), 0);
+          const bLatest = Math.max(...[...bMessages.old, ...bMessages.live].map(m => m.date), 0);
+          return pinnedUsers.includes(b) - pinnedUsers.includes(a) || bLatest - aLatest;
+        });
+      for (const id of sortedUsers) {
+        await addUserToProfileList(id);
+      }
+      await getUpdates();
+    };
+  </script>
+</body>
+</html>
